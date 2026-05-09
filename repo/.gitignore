@@ -1,0 +1,14 @@
+# Dependencies
+node_modules/
+
+# Config with secrets
+/config.json
+.env
+
+# OS
+.DS_Store
+
+# IDE
+.vscode/
+.idea/
+coverage/

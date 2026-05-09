@@ -1,0 +1,15 @@
+[Unit]
+Description=YAOBI web dashboard
+After=network-online.target yaobi-scanner.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/root/byao
+ExecStart=/usr/bin/python3 run_web.py
+Restart=always
+RestartSec=5
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>币安妖币监控平台</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/styles.css?v=20260502-position-detail-10" />
+    <script src="https://unpkg.com/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js"></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="side-nav" aria-label="主导航">
+        <a class="nav-item active" href="#dashboard" data-route="dashboard"><span></span>控制台</a>
+        <a class="nav-item" href="#opportunities"><span></span>机会队列</a>
+        <a class="nav-item" href="#scanner"><span></span>扫描器</a>
+        <a class="nav-item" href="#watchlist"><span></span>观察列表</a>
+        <a class="nav-item" href="#positions" data-route="positions"><span></span>持仓</a>
+        <a class="nav-item" href="#alerts"><span></span>警报</a>
+        <a class="nav-item" href="#logs"><span></span>日志</a>
+        <a class="nav-item" href="#settings"><span></span>设置</a>
+        <a class="nav-item" href="#docs"><span></span>说明</a>
+        <div class="nav-plan">专业版</div>
+      </aside>
+
+      <header class="top-bar">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true"></div>
+          <div>
+            <h1>币安妖币监控平台</h1>
+            <p>妖币扫描专业版</p>
+          </div>
+        </div>
+
+        <div class="major-ticker" id="majorTicker" aria-label="主流合约行情">
+          <div class="major-card"><span>BTC</span><strong>--</strong><em>24h --</em></div>
+          <div class="major-card"><span>ETH</span><strong>--</strong><em>24h --</em></div>
+          <div class="major-card"><span>BNB</span><strong>--</strong><em>24h --</em></div>
+          <div class="major-card"><span>SOL</span><strong>--</strong><em>24h --</em></div>
+        </div>
+
+        <div class="status-grid" aria-label="监控状态">
+          <div class="status-cell">
+            <span>最后扫描</span>
+            <strong id="updatedAt">--</strong>
+          </div>
+          <div class="status-cell heat-cell">
+            <span>市场热度</span>
+            <strong id="marketHeat">-- / 100</strong>
+            <i><b id="heatFill" style="width: 0%"></b></i>
+          </div>
+          <div class="status-cell">
+            <span>警报状态</span>
+            <strong id="alertCount">--</strong>
+          </div>
+          <div class="status-cell">
+            <span>电报推送</span>
+            <strong id="telegramStatus">页面</strong>
+          </div>
+          <div class="status-cell">
+            <span>连接状态</span>
+            <strong id="connectionStatus">--</strong>
+          </div>
+          <button id="refreshButton" type="button">立即刷新</button>
+        </div>
+      </header>
+
+      <main class="page-view dashboard active" id="dashboardPage">
+        <section class="panel opportunities-panel" id="opportunities" aria-labelledby="opportunityTitle">
+          <div class="panel-title">
+            <div>
+              <h2 id="opportunityTitle">前 8 交易对</h2>
+              <p>按评分排序，点击币种查看右侧 AI 透视</p>
+            </div>
+            <div class="pool-inline" aria-label="池子统计">
+              <div class="pool-inline-card">
+                <span>候选池</span>
+                <strong id="candidateCount">--</strong>
+              </div>
+              <div class="pool-inline-card danger">
+                <span>妖币池</span>
+                <strong id="demonCount">--</strong>
+              </div>
+            </div>
+            <span id="connectionText">自动刷新</span>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>币种</th>
+                  <th>价格</th>
+                  <th>24h</th>
+                  <th>OI 变化</th>
+                  <th>评分</th>
+                  <th>建议</th>
+                  <th>图表</th>
+                </tr>
+              </thead>
+              <tbody id="tokenRows">
+                <tr class="empty-row">
+                  <td colspan="8">正在读取真实扫描结果</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="table-footer">
+            <p class="table-note">评分由成交量偏离、OI 异动、价格动量、大单流、波动率和情绪协同组成</p>
+            <a href="#opportunities">查看全部机会</a>
+          </div>
+        </section>
+
+        <aside class="panel insight-panel" aria-labelledby="insightTitle">
+          <div class="panel-title compact">
+            <div>
+              <h2 id="insightTitle">AI 透视</h2>
+              <p id="selectedSymbol">等待选择标的</p>
+            </div>
+            <div class="insight-head-meta">
+              <span id="insightTime">数据时间 --</span>
+              <strong id="analysisMode">规则分析</strong>
+            </div>
+            <span class="decision-pill watch" id="decisionPill">观察</span>
+          </div>
+
+          <div class="insight-summary">
+            <div>
+              <span>当前价格</span>
+              <strong id="selectedPrice">--</strong>
+            </div>
+            <div>
+              <span>综合评分</span>
+              <strong id="selectedScore">--</strong>
+            </div>
+          </div>
+
+          <div class="tag-stack" id="logicTags">
+            <span>等待数据</span>
+          </div>
+
+          <div class="copy-block">
+            <h3>逻辑说明</h3>
+            <p id="insightText">扫描结果返回后会显示在这里</p>
+          </div>
+
+          <div class="copy-block warning">
+            <h3>风险提示</h3>
+            <p id="riskText">交易前仍需确认价格位置和账户风险</p>
+          </div>
+        </aside>
+
+        <section class="panel detail-panel" aria-labelledby="detailTitle">
+          <div class="panel-title compact">
+            <div>
+              <h2 id="detailTitle">币种细节</h2>
+              <p id="detailSubtitle">选择币种查看结构变化</p>
+            </div>
+            <div class="detail-actions">
+              <select aria-label="币种细节周期">
+                <option>最近 20 次扫描</option>
+              </select>
+              <span id="detailScore">--</span>
+            </div>
+          </div>
+          <div class="mini-chart-wrap">
+            <div class="chart-heading">
+              <span>评分趋势</span>
+              <strong id="scoreValue">--</strong>
+            </div>
+            <svg class="mini-chart" id="scoreChart" viewBox="0 0 520 130" role="img" aria-label="评分强度"></svg>
+          </div>
+          <div class="mini-chart-wrap">
+            <div class="chart-heading">
+              <span>OI 流趋势</span>
+              <strong id="oiValue">--</strong>
+            </div>
+            <svg class="mini-chart blue" id="oiChart" viewBox="0 0 520 130" role="img" aria-label="OI 与热度"></svg>
+          </div>
+          <div class="detail-grid" id="detailGrid">
+            <div><span>价格</span><strong>--</strong></div>
+            <div><span>24h</span><strong>--</strong></div>
+            <div><span>OI</span><strong>--</strong></div>
+            <div><span>OI 变化</span><strong>--</strong></div>
+            <div><span>资金费率</span><strong>--</strong></div>
+          </div>
+        </section>
+
+        <section class="panel radar-panel" id="radar" aria-labelledby="radarTitle">
+          <div class="panel-title compact">
+            <div>
+              <h2 id="radarTitle">六维妖力值</h2>
+              <p>换手、持仓、社交、动量、市值、情绪六维结构</p>
+            </div>
+            <span>实时监控</span>
+          </div>
+          <div class="radar-block">
+            <div class="chart-heading">
+              <span>六维妖力值</span>
+              <strong id="anomalyValue">--</strong>
+            </div>
+            <svg class="line-chart" id="anomalyChart" viewBox="0 0 360 160" role="img" aria-label="换手、持仓、社交、动量、市值和情绪雷达"></svg>
+            <div class="radar-metrics" id="anomalyMetrics">
+              <div><span>换手</span><strong>--</strong></div>
+              <div><span>持仓</span><strong>--</strong></div>
+              <div><span>社交</span><strong>--</strong></div>
+              <div><span>动量</span><strong>--</strong></div>
+              <div><span>市值</span><strong>--</strong></div>
+              <div><span>情绪</span><strong>--</strong></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel logs-panel" id="logs" aria-labelledby="logsTitle">
+          <div class="panel-title compact">
+            <div>
+              <h2 id="logsTitle">日志</h2>
+              <p>警报与推送状态</p>
+            </div>
+            <span>滚动更新</span>
+          </div>
+          <div class="log-head">
+            <span>时间</span>
+            <span>类型</span>
+            <span>消息</span>
+            <span>状态</span>
+          </div>
+          <div class="log-table" id="feedList">
+            <p>正在等待首轮扫描</p>
+          </div>
+        </section>
+      </main>
+
+      <main class="page-view positions-page" id="positionsPage">
+        <section class="panel holdings-page-panel" id="positions" aria-labelledby="holdingTitle">
+          <div class="positions-header-bar">
+            <div class="positions-header-title">
+              <strong id="holdingTitle">实时持仓记录</strong>
+              <span id="positionRecordCount">(0) 笔</span>
+            </div>
+            <div class="holding-tabs" id="holdingTabs">
+              <button type="button" class="holding-tab active" data-holding-view="open">未平仓</button>
+              <button type="button" class="holding-tab" data-holding-view="closed">已平仓</button>
+            </div>
+            <div class="positions-header-actions">
+              <span class="holding-mode" id="holdingMode">实盘模式</span>
+              <span class="execution-state">执行: <strong id="executionEnabled">--</strong></span>
+            </div>
+          </div>
+          <div class="positions-meta-row">
+            <div class="positions-meta-item" id="openPositionCard">
+              <span>当前持仓</span>
+              <strong id="openPositions">0</strong>
+              <em id="openFloatingPnl">浮动盈亏 0.000 USDT</em>
+              <em id="openFloatingPct">0.00%</em>
+            </div>
+            <div class="closed-stat-card summary-card" id="tradeSummaryCard">
+              <span>交易汇总</span>
+              <div class="summary-grid">
+                <div class="summary-item">
+                  <small>盈利笔数</small>
+                  <strong id="closedWinCount">0</strong>
+                </div>
+                <div class="summary-item">
+                  <small>亏损笔数</small>
+                  <strong id="closedLossCount">0</strong>
+                </div>
+                <div class="summary-item summary-pnl pnl-card" id="closedPnlCard">
+                  <small>总盈亏</small>
+                  <strong id="closedPnlAmount">0.000 USDT</strong>
+                  <em id="closedPnlPctSub">0.00%</em>
+                </div>
+                <div class="summary-item summary-winrate with-ring" id="closedWinRateCard">
+                  <small>胜率</small>
+                  <div class="stat-ring-wrap">
+                    <div class="winrate-ring" id="closedWinRateRing">
+                      <b id="closedWinRate">0%</b>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="closed-stat-card" id="recentPnlCard">
+              <span>24h 盈亏</span>
+              <strong id="recentPnlAmount">0.000 USDT</strong>
+              <em id="recentPnlMeta">0 笔 / 0.00%</em>
+            </div>
+            <div class="closed-stat-card" id="symbolPnlCard">
+              <span>单币对盈亏</span>
+              <strong id="symbolPnlBest">最佳: --</strong>
+              <em id="symbolPnlWorst">最弱: --</em>
+            </div>
+          </div>
+          <div class="holding-table-wrap" id="holdingOpenWrap">
+            <div class="holding-section-title">未平仓持仓</div>
+            <div class="holding-head">
+              <span>合约资产</span>
+              <span>方向</span>
+              <span>评分</span>
+              <span>入场价</span>
+              <span>数量</span>
+              <span>保证金</span>
+              <span>止损 / 锁定</span>
+              <span>现价</span>
+              <span class="roi-head">盈亏 (ROI)</span>
+              <span>手动平仓</span>
+              <span>开仓时间</span>
+              <span>操作</span>
+            </div>
+            <div class="holding-table" id="positionRows">
+              <p>暂无持仓</p>
+            </div>
+          </div>
+          <div class="holding-table-wrap closed-wrap" id="holdingClosedWrap" hidden>
+            <div class="holding-section-title">
+              <span>已平仓记录</span>
+              <div class="closed-toolbar">
+                <label class="closed-search">
+                  <input type="text" id="closedSearchInput" placeholder="搜索交易对（如 BRUSDT）" />
+                </label>
+                <div class="closed-pager">
+                  <button type="button" id="closedPrevPage">上一页</button>
+                  <span id="closedPageInfo">第 1 / 1 页</span>
+                  <button type="button" id="closedNextPage">下一页</button>
+                </div>
+              </div>
+            </div>
+            <div class="closed-head">
+              <span>合约资产</span>
+              <span>方向</span>
+              <span>入场价</span>
+              <span>出场价</span>
+              <span>仓位</span>
+              <span>盈亏</span>
+              <span>原因</span>
+              <span>开仓时间</span>
+              <span>平仓时间</span>
+              <span>来源ID</span>
+              <span>操作</span>
+            </div>
+            <div class="closed-table" id="closedRows">
+              <p>暂无平仓记录</p>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <div class="chart-drawer-backdrop" id="chartDrawerBackdrop" hidden></div>
+    <section class="chart-drawer" id="chartDrawer" aria-hidden="true">
+      <div class="chart-drawer-head">
+        <div>
+          <h3 id="chartDrawerTitle">15m K 线</h3>
+          <p id="chartDrawerMeta">点击列表右侧图表按钮查看</p>
+        </div>
+        <button type="button" class="chart-drawer-close" id="chartDrawerClose">关闭</button>
+      </div>
+      <div class="chart-drawer-body">
+        <div class="chart-drawer-stack">
+          <div class="chart-drawer-stage">
+            <span id="chartDrawerDecision">观察</span>
+            <strong id="chartDrawerPrice">--</strong>
+            <em id="chartDrawerChange">24h --</em>
+          </div>
+          <section class="chart-detail-card chart-summary-card">
+            <h4>仓位概览</h4>
+            <div class="chart-detail-grid" id="chartDrawerSummaryGrid"></div>
+          </section>
+          <section class="chart-detail-card chart-progress-card">
+            <h4>执行进度</h4>
+            <div class="chart-detail-progress" id="chartDrawerProgress"></div>
+          </section>
+        </div>
+        <div class="chart-drawer-canvas-shell">
+          <div class="chart-drawer-canvas" id="chartDrawerCanvas"></div>
+        </div>
+        <div class="chart-drawer-side">
+          <section class="chart-detail-card chart-signal-card">
+            <h4>市场细节</h4>
+            <div class="chart-detail-grid compact" id="chartDrawerSignalGrid"></div>
+          </section>
+          <section class="chart-detail-card chart-insight-card">
+            <h4>AI分析</h4>
+            <div id="chartDrawerAnalysis"></div>
+          </section>
+        </div>
+      </div>
+    </section>
+
+    <script src="/app.js?v=20260503-position-detail-ai-1" defer></script>
+  </body>
+</html>

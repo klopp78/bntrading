@@ -1,0 +1,15 @@
+[Unit]
+Description=YAOBI scanner signal worker
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/root/byao
+ExecStart=/usr/bin/python3 -m yaobi_scanner_pro --env-file .env
+Restart=always
+RestartSec=8
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=multi-user.target

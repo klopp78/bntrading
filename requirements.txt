@@ -1,0 +1,4 @@
+aiohttp>=3.9.0
+websockets>=12.0
+fastmcp>=3.2.4
+duckduckgo-search>=8.1.1
